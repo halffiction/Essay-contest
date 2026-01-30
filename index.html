@@ -117,6 +117,7 @@
 
     <script>
       const defaultWords = ["바다", "편지", "그림자", "여름", "창문", "기차", "거울", "숲"];
+      const seedWords = ["하늘", "바람", "구름", "사랑", "도시", "음악", "시간", "기억", "꿈", "친구"];
       let timeLeft = 90;
       let timerInterval;
       let currentWord = "";
@@ -155,8 +156,10 @@
       }
 
       async function getWordFromApi() {
-          const query = "하늘"; // 검색할 기본 단어
-          const url = `https://opendict.korean.go.kr/api/search?key=${apiKey}&q=${query}&req_type=json&part=word&sort=popular&advanced=y&method=exact`;
+          // Use a random seed word for more variety
+          const randomSeed = seedWords[Math.floor(Math.random() * seedWords.length)];
+          // Removed '&advanced=y&method=exact' to get broader results
+          const url = `https://opendict.korean.go.kr/api/search?key=${apiKey}&q=${randomSeed}&req_type=json&part=word&sort=popular`;
           
           const response = await fetch(url);
           if (!response.ok) {
@@ -164,13 +167,18 @@
           }
           const data = await response.json();
           
+          if (!data.channel || !data.channel.item || data.channel.item.length === 0) {
+              throw new Error("API 응답에 단어 목록이 없습니다.");
+          }
+
           // API 응답 구조에 따라 단어 목록을 필터링합니다.
           const items = data.channel.item;
           const goodWords = items
               .map(item => item.word.replace(/[-^]/g, '')) // 하이픈(-)이나(^) 기호 제거
               .filter(word => 
                   word.length > 1 && word.length < 5 && // 2~4글자 단어만
-                  !/[0-9]/.test(word) // 숫자가 포함되지 않은 단어
+                  !/[0-9]/.test(word) && // 숫자가 포함되지 않은 단어
+                  word.indexOf(' ') === -1 // 공백이 없는 단어
               );
 
           if (goodWords.length === 0) {
